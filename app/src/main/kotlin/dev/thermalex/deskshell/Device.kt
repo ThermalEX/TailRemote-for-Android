@@ -19,5 +19,5 @@ fun List<Device>.renamed(origin: String, name: String) =
 /** 传 null 表示都不自动连接。 */
 fun List<Device>.connectingTo(origin: String?) = map { it.copy(auto = it.origin == origin) }
 
-/** 打开 app 时直接连接的电脑；返回 null 时先显示列表。 */
-fun List<Device>.startWith(): Device? = singleOrNull() ?: firstOrNull { it.auto }
+/** 打开 app 时直接连接的电脑；返回 null 时先显示列表。只有主动设过自动连接的才算。 */
+fun List<Device>.startWith(): Device? = firstOrNull { it.auto }

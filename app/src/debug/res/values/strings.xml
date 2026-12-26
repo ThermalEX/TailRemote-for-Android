@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 测试版和正式版可以同时安装，名字要能分清 -->
+<resources>
+    <string name="app_name">TailRemote 测试</string>
+</resources>

@@ -9,8 +9,8 @@ android {
         applicationId = "dev.thermalex.deskshell"
         minSdk = 29
         targetSdk = 37
-        versionCode = 8
-        versionName = "0.5.0"
+        versionCode = 9
+        versionName = "0.6.0"
     }
 
     buildTypes {
@@ -28,6 +28,7 @@ android {
                 }
             }
         }
+        // 这里不签名：正式版的密钥不进仓库，由发布流程在编译之后单独签名
         release { isMinifyEnabled = false }
     }
 

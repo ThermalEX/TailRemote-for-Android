@@ -19,10 +19,11 @@ class DeviceTest {
     }
 
     @Test
-    fun `one device connects directly, several only with a default`() {
+    fun `only a chosen default connects directly`() {
         val one = emptyList<Device>().adding(a)
         assertNull(emptyList<Device>().startWith())
-        assertEquals(a, one.startWith()?.origin)
+        assertNull(one.startWith())
+        assertEquals(a, one.connectingTo(a).startWith()?.origin)
         val two = one.adding(b)
         assertNull(two.startWith())
         assertEquals(b, two.connectingTo(b).startWith()?.origin)

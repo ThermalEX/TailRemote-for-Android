@@ -120,8 +120,9 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         }
         group("关于") {
             info("版本", BuildConfig.VERSION_NAME)
+            toggle("自动检查更新", saved.checkUpdates) { saved.checkUpdates = it }
             info("作者", "ThermalEX")
-            action("仓库", "ThermalEX/TailRemote-for-Android") { actions.openLink("https://github.com/ThermalEX/TailRemote-for-Android") }
+            action("仓库", "ThermalEX/TailRemote-for-Android") { actions.openLink(Release.REPOSITORY) }
             action("开源许可", "AGPL-3.0") { showLicences() }
         }
         note("个人制作的非官方客户端，和 TailRemote 作者无关。")

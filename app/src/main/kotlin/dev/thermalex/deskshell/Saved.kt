@@ -46,6 +46,11 @@ class Saved(context: Context) {
         get() = prefs.getBoolean("thumbnails", true)
         set(value) = prefs.edit().putBoolean("thumbnails", value).apply()
 
+    /** 打开首页时检查 GitHub 上有没有新版本。 */
+    var checkUpdates: Boolean
+        get() = prefs.getBoolean("checkUpdates", true)
+        set(value) = prefs.edit().putBoolean("checkUpdates", value).apply()
+
     var portrait: Boolean
         get() = prefs.getBoolean("portrait", false)
         set(value) = prefs.edit().putBoolean("portrait", value).apply()

@@ -2,7 +2,9 @@ package dev.thermalex.deskshell
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputFilter
 import android.text.InputType
@@ -15,10 +17,11 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
+import android.widget.Toast
 import kotlin.concurrent.thread
 
 /**
- * 首页：选择要连接的电脑。只有一台，或设了自动连接时，打开 app 直接进入画面。
+ * 首页：选择要连接的电脑，也在这里提示更新。设了自动连接时，打开 app 直接进入画面。
  * 它是桌面图标指向的入口，改类名会让用户桌面上的图标消失。
  */
 class ConnectActivity : Activity() {
@@ -43,6 +46,7 @@ class ConnectActivity : Activity() {
         padForSystemBars(findViewById(R.id.scroll))
         list = findViewById(R.id.list)
         findViewById<View>(R.id.add).setOnClickListener { add() }
+        findViewById<View>(R.id.version).setOnClickListener { Updater.check() }
         if (saved.devices.isEmpty() && savedInstanceState == null) add()
     }
 
@@ -51,9 +55,13 @@ class ConnectActivity : Activity() {
         if (isFinishing) return
         render()
         check()
+        Updater.listener = ::showUpdate
+        showUpdate()
+        if (saved.checkUpdates) Updater.checkQuietly()
     }
 
     override fun onPause() {
+        Updater.listener = null
         window.decorView.removeCallbacks(again)
         super.onPause()
     }
@@ -175,6 +183,57 @@ class ConnectActivity : Activity() {
             menu.add("改名").setOnMenuItemClickListener { rename(device); true }
             menu.add("删除").setOnMenuItemClickListener { delete(device); true }
             show()
+        }
+    }
+
+    private fun showUpdate() {
+        val state = Updater.state
+        val version = "版本 ${BuildConfig.VERSION_NAME}"
+        findViewById<TextView>(R.id.version).text = when (state) {
+            Updater.State.Checking -> "正在检查更新…"
+            Updater.State.UpToDate -> "$version · 已是最新"
+            is Updater.State.Idle -> "$version · 检查更新"
+            else -> version
+        }
+        val (text, action) = when (state) {
+            is Updater.State.Available -> "有新版本 ${state.release.version}" to "查看"
+            is Updater.State.Downloading -> "正在下载 ${state.release.version}　${state.percent}%" to ""
+            is Updater.State.Installing -> "请在系统界面里确认安装 ${state.release.version}" to ""
+            is Updater.State.Failed -> state.reason to "重试"
+            else -> null to ""
+        }
+        val banner = findViewById<View>(R.id.update)
+        banner.visibility = if (text == null) View.GONE else View.VISIBLE
+        findViewById<TextView>(R.id.update_text).text = text
+        findViewById<TextView>(R.id.update_action).text = action
+        banner.setOnClickListener {
+            when (state) {
+                is Updater.State.Available -> offer(state.release)
+                is Updater.State.Failed -> state.release?.let(::offer) ?: Updater.check()
+                else -> {}
+            }
+        }
+        banner.isClickable = action.isNotEmpty()
+    }
+
+    private fun offer(release: Release) {
+        val dialog = AlertDialog.Builder(this).setTitle("更新到 ${release.version}")
+            .setMessage(release.notes.ifEmpty { "这个版本没有写更新说明。" })
+            .setNegativeButton("以后", null)
+        if (BuildConfig.DEBUG) {
+            // 测试版的包名和签名都不同，不能用正式版覆盖
+            dialog.setPositiveButton("打开发布页") { _, _ -> openReleasePage() }
+        } else {
+            dialog.setPositiveButton("更新") { _, _ -> Updater.install(this, release) }
+        }
+        dialog.show()
+    }
+
+    private fun openReleasePage() {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Release.PAGE)).addCategory(Intent.CATEGORY_BROWSABLE))
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(this, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
         }
     }
 
