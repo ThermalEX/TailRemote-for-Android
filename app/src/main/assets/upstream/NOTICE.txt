@@ -1,0 +1,2 @@
+zh-Hans.json 原样取自 TailRemote v2.5.0 的 web/i18n/zh-Hans.json，
+来源 https://github.com/LewisOrton/tailremote ，按 AGPL-3.0 授权（见同目录 LICENSE）。

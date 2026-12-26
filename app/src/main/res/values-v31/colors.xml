@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 对话框背后会真的模糊，所以可以更透 -->
+<resources><color name="glass_dialog">#B81C1C21</color></resources>

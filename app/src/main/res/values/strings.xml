@@ -1,2 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources><string name="app_name">掌上桌面</string></resources>
+<resources>
+    <string name="app_name">掌上桌面</string>
+    <string name="connect_title">连接你的电脑</string>
+    <string name="connect_intro">在电脑上打开 TailRemote，扫描窗口里的二维码，或复制链接</string>
+    <string name="scan">扫描二维码</string>
+    <string name="or_link">或者用链接</string>
+    <string name="link_hint">https://电脑名.xxxx.ts.net:7443</string>
+    <string name="paste">粘贴</string>
+    <string name="connect">连接</string>
+    <string name="cancel">取消</string>
+    <string name="scan_hint">对准电脑上 TailRemote 窗口里的二维码</string>
+    <string name="open_settings">打开系统设置</string>
+    <string name="close">返回</string>
+</resources>

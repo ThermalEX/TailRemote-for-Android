@@ -1,7 +1,7 @@
 # 掌上桌面（暂名）
 
 自用的安卓外壳：在全屏 WebView 里打开自己电脑上 TailRemote 自带的网页客户端。
-这是非官方项目，和 TailRemote 作者无关，也没有复制上游代码。
+这是非官方项目，和 TailRemote 作者无关。唯一取自上游的是 `assets/upstream/` 里的中文文字包（AGPL-3.0，附许可证）。
 
 当前是阶段 0（最小测试版）：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
 
@@ -22,6 +22,8 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 
 ## 结构
 
+- `ConnectActivity.kt`、`ScanActivity.kt`、`QrDecoder.kt`：添加电脑、扫码（ZXing，离线识别）
+- `Glass.kt`：液态玻璃背景和卡片
 - `MainActivity.kt`：全屏、WebView 安全设置、测试菜单
 - `PcAddress.kt`：地址校验和同源判断
 - `assets/inject.js`：所有对网页的注入都在这里
@@ -33,4 +35,4 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 - 主框架和子资源都只能访问保存的那个来源，其他请求被拦截；用户点击的外部链接交给系统浏览器。
 - 没有 `addJavascriptInterface`；网页申请摄像头、麦克风等权限一律拒绝。
 - 关闭备份、WebView 使用统计和安全浏览查询。
-- 权限只有联网和“本地网络”。后者只在系统以缺少该权限为由拒绝连接时才会弹窗申请。
+- 权限有联网、相机和“本地网络”。相机只在扫码时申请，画面不保存也不上传。“本地网络”只在系统以缺少该权限为由拒绝连接时才会弹窗申请。

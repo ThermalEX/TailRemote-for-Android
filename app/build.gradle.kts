@@ -9,8 +9,8 @@ android {
         applicationId = "dev.thermalex.deskshell"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -41,5 +41,7 @@ android {
 dependencies {
     // 只用它的 addDocumentStartJavaScript：在网页脚本运行前、只对指定来源注入 inject.js
     implementation("androidx.webkit:webkit:1.18.0")
+    // 二维码识别，纯 Java，在手机上离线运行。没有用 Google 的扫码组件，因为它会上报使用数据
+    implementation("com.google.zxing:core:3.6.0")
     testImplementation("junit:junit:4.13.2")
 }

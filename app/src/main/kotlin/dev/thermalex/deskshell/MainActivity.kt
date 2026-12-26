@@ -14,9 +14,10 @@ import android.net.Uri
 import android.net.http.SslError
 import android.os.Build
 import android.os.Bundle
-import android.text.InputType
 import android.view.Gravity
 import android.view.View
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.WindowManager
 import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
@@ -28,7 +29,6 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -46,8 +46,7 @@ class MainActivity : Activity() {
     private var forceH264 = false
     private var askedLocalNetwork = false
     private var menu: AlertDialog? = null
-
-    private val prefs by lazy { getSharedPreferences("shell", MODE_PRIVATE) }
+    private var failure: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -65,21 +64,41 @@ class MainActivity : Activity() {
             textSize = 20f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
-            setBackgroundColor(0x66000000)
+            setBackgroundResource(R.drawable.menu_button)
             contentDescription = "测试菜单"
             setOnClickListener { showMenu() }
         }
         setContentView(root)
-        val size = dp(40)
+        val size = dp(44)
         root.addView(menuButton, FrameLayout.LayoutParams(size, size, Gravity.START or Gravity.CENTER_VERTICAL))
+        root.setOnApplyWindowInsetsListener { v, insets ->
+            placeMenuButton(insets)
+            keepBarsHidden(insets)
+            v.onApplyWindowInsets(insets)
+        }
         hideSystemBars()
 
         if (Build.VERSION.SDK_INT >= 33) {
             onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { showMenu() }
         }
 
-        origin = prefs.getString("origin", null)
-        if (origin == null) askAddress() else open()
+        openSaved()
+    }
+
+    // 在“更换电脑”里选好后会回到这里
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openSaved()
+    }
+
+    private fun openSaved() {
+        origin = Saved.origin(this)
+        if (origin == null) {
+            startActivity(Intent(this, ConnectActivity::class.java))
+            finish()
+        } else {
+            open()
+        }
     }
 
     @Deprecated("Android 12 及以下用")
@@ -108,6 +127,7 @@ class MainActivity : Activity() {
 
     private fun open() {
         val target = origin ?: return
+        failure?.dismiss()
         closeWeb()
         val view = createWeb(target)
         web = view
@@ -163,6 +183,11 @@ class MainActivity : Activity() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
             val url = request.url.toString()
             if (PcAddress.sameOrigin(url, target) || request.url.scheme in setOf("blob", "data")) return null
+            // 网页的中文文字要从上游的服务器下载。这里直接给它 app 里自带的那份，不连第三方
+            if (request.url.host == "dl.tailremote.com" && request.url.path == "/i18n/zh-Hans.json") {
+                val headers = mapOf("Access-Control-Allow-Origin" to target)
+                return WebResourceResponse("application/json", "utf-8", 200, "OK", headers, assets.open("upstream/zh-Hans.json"))
+            }
             return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), "".byteInputStream())
         }
 
@@ -209,37 +234,17 @@ class MainActivity : Activity() {
 
     private fun fail(message: String) {
         if (isFinishing) return
-        AlertDialog.Builder(this).setTitle("连接失败").setMessage(message)
+        // 一次失败可能触发多个回调，只保留最先说明原因的那个提示
+        if (failure?.isShowing == true) return
+        failure = AlertDialog.Builder(this).setTitle("连接失败").setMessage(message)
             .setPositiveButton("重试") { _, _ -> open() }
-            .setNeutralButton("改地址") { _, _ -> askAddress() }
+            .setNeutralButton("更换电脑") { _, _ -> changePc() }
             .setNegativeButton("关闭", null)
             .show()
     }
 
-    private fun askAddress() {
-        val input = EditText(this).apply {
-            setText(origin.orEmpty())
-            hint = "电脑名.xxxx.ts.net"
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
-            isSingleLine = true
-        }
-        val dialog = AlertDialog.Builder(this).setTitle("电脑地址")
-            .setMessage("填浏览器里用的 https 地址，端口不填就是 7443。只保存在这台手机上。")
-            .setView(input)
-            .setPositiveButton("连接", null)
-            .setNegativeButton("取消", null)
-            .show()
-        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val parsed = PcAddress.parse(input.text.toString())
-            if (parsed == null) {
-                input.error = "需要 https 的完整 .ts.net 地址，不能用 IP 或短名字"
-            } else {
-                origin = parsed
-                prefs.edit().putString("origin", parsed).apply()
-                dialog.dismiss()
-                open()
-            }
-        }
+    private fun changePc() {
+        startActivity(Intent(this, ConnectActivity::class.java).putExtra(ConnectActivity.EXTRA_CHANGE, true))
     }
 
     private fun showMenu() {
@@ -249,7 +254,7 @@ class MainActivity : Activity() {
             "切换横屏/竖屏" to ::toggleOrientation,
             "重新连接" to ::open,
             (if (forceH264) "恢复自动选择编码" else "改用 H.264 对比") to { forceH264 = !forceH264; open() },
-            "修改电脑地址" to ::askAddress,
+            "更换电脑" to ::changePc,
             "退出" to { finishAndRemoveTask() },
         )
         menu = AlertDialog.Builder(this).setTitle("测试菜单")
@@ -309,16 +314,39 @@ class MainActivity : Activity() {
         }
     }
 
+    /** 横屏时摄像头就在左右边缘的正中间，按钮要让到它里面，同时离开返回手势的感应区。 */
+    private fun placeMenuButton(insets: WindowInsets) {
+        val cutout = insets.displayCutout
+        val gap = dp(28)
+        val params = menuButton.layoutParams as FrameLayout.LayoutParams
+        val left = (cutout?.safeInsetLeft ?: 0) + gap
+        if (params.leftMargin != left) {
+            params.leftMargin = left
+            menuButton.layoutParams = params
+        }
+    }
+
+    private val rehide = Runnable { hideSystemBars() }
+
+    /** 系统栏被划出来以后不会自己收回，过两秒再藏起来。 */
+    private fun keepBarsHidden(insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT < 30) return
+        root.removeCallbacks(rehide)
+        val shown = insets.isVisible(WindowInsets.Type.statusBars()) || insets.isVisible(WindowInsets.Type.navigationBars())
+        if (shown && !insets.isVisible(WindowInsets.Type.ime())) root.postDelayed(rehide, 2000)
+    }
+
     @Suppress("DEPRECATION")
     private fun hideSystemBars() {
         if (Build.VERSION.SDK_INT >= 30) {
             window.setDecorFitsSystemWindows(false)
             window.insetsController?.apply {
-                hide(android.view.WindowInsets.Type.systemBars())
-                systemBarsBehavior = android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                // 用“滑动临时显示”模式时，第一次侧滑只会叫出系统栏，第二次才算返回；默认模式一次就生效
+                systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                hide(WindowInsets.Type.systemBars())
             }
         } else {
-            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY or
+            window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_IMMERSIVE or
                 View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
                 View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
                 View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION

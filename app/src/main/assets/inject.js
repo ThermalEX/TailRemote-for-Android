@@ -4,6 +4,11 @@
   'use strict';
   if (window.top !== window || window.__shell) return;
 
+  // 网页按浏览器语言选文字；这个 app 是中文的，网页也固定用中文。
+  try {
+    Object.defineProperty(navigator, 'languages', { get: () => ['zh-CN', 'zh'], configurable: true });
+  } catch {}
+
   // 只读统计：记住网页最近创建的 WebRTC 连接，不改变它的任何行为。
   const Native = window.RTCPeerConnection;
   let current = null;
