@@ -34,7 +34,7 @@
 ## 视频编码
 
 - 网页自己决定：电脑支持 H.265、WebView 能接收 H.265、并且报告能省电硬解时用 HEVC，否则 H.264。HEVC 解不出画面会自动退回 H.264。
-- 网址加 `?codec=h264` 可以强制 H.264，测试菜单用的就是它。
+- 网址加 `?codec=h264` 可以强制 H.264，设置里的“视频编码”用的就是它。
 - Chromium 计划从 136 起在 WebView 支持 WebRTC H.265，前提是手机有硬件解码。待真机。
 
 ## 语言
@@ -48,7 +48,7 @@
 
 - WebView 139 起键盘会缩小可视区，上游的避让逻辑依赖它；144 起刘海安全区对所有 WebView 生效。
 - targetSdk 37 要求“本地网络”权限。有人在同型号手机上观察到 Tailscale 的 100.x 地址不触发它，但 WebView 里待真机。
-- 网页拿不到实际解码器的名字，测试菜单里的“可以硬件解码”是 WebView 的自报能力。
+- 网页拿不到实际解码器的名字，诊断信息里的“可以硬件解码”是 WebView 的自报能力。
 
 来源：[H.265 发布计划](https://groups.google.com/a/chromium.org/g/blink-dev/c/3h8lL8a377c)、
 [WebView 边衬区](https://developer.android.com/develop/ui/views/layout/webapps/understand-window-insets)、
