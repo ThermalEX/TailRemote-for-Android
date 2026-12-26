@@ -1,0 +1,97 @@
+# 推送到 main 后，如果 app/build.gradle.kts 里的版本还没有发布过，就编译、签名并发布。
+# 更新说明取自 docs/releases/<版本>.md。
+name: 发布
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      publish: ${{ steps.version.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(sed -n 's/.*versionName = "\([0-9.]*\)".*/\1/p' app/build.gradle.kts)
+          [ -n "$version" ] || { echo "::error::读不到版本号"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "v$version 已经发布过，这次只编译和测试"
+          else
+            [ -f "docs/releases/$version.md" ] || { echo "::error::缺少 docs/releases/$version.md"; exit 1; }
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "build-tools;37.0.0" > /dev/null
+      - run: JAVA_HOME="$JAVA_HOME_17_X64" ./gradlew --no-daemon testDebugUnitTest assembleRelease
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned
+          path: |
+            app/build/outputs/apk/release/app-release-unsigned.apk
+            docs/releases/
+          if-no-files-found: error
+          retention-days: 1
+
+  # 密钥只在这个任务里出现，它不运行仓库里的代码和第三方依赖
+  publish:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.build.outputs.version }}
+    steps:
+      - id: key
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+        run: |
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::还没有设置签名密钥，跳过发布"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.key.outputs.ready == 'true'
+        uses: actions/download-artifact@v8
+        with:
+          name: unsigned
+      - name: 签名
+        if: steps.key.outputs.ready == 'true'
+        env:
+          KEYSTORE: ${{ secrets.RELEASE_KEYSTORE }}
+          PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;37.0.0" > /dev/null
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          key="$RUNNER_TEMP/release.p12"
+          trap 'rm -f "$key"' EXIT
+          printf '%s' "$KEYSTORE" | base64 -d > "$key"
+          apk="TailRemote-for-Android-$VERSION.apk"
+          "$tools/zipalign" -P 16 -f 4 app/build/outputs/apk/release/app-release-unsigned.apk "$apk"
+          "$tools/apksigner" sign --ks "$key" --ks-type PKCS12 --ks-pass env:PASSWORD "$apk"
+          "$tools/apksigner" verify --print-certs "$apk"
+      - name: 发布
+        if: steps.key.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$VERSION" "TailRemote-for-Android-$VERSION.apk" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "$VERSION" --notes-file "docs/releases/$VERSION.md"
