@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 禁止明文，只信任系统内置证书，不信任用户自己装的证书 -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors><certificates src="system" /></trust-anchors>
+    </base-config>
+    <debug-overrides>
+        <trust-anchors><certificates src="system" /></trust-anchors>
+    </debug-overrides>
+</network-security-config>

@@ -1,0 +1,36 @@
+# 掌上桌面（暂名）
+
+自用的安卓外壳：在全屏 WebView 里打开自己电脑上 TailRemote 自带的网页客户端。
+这是非官方项目，和 TailRemote 作者无关，也没有复制上游代码。
+
+当前是阶段 0（最小测试版）：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
+
+## 构建
+
+需要 JDK 17 以上和 Android SDK（`platforms;android-37.0`、`build-tools;37.0.0`），不需要 Android Studio。
+
+```
+export ANDROID_HOME=<SDK 目录>
+./gradlew testDebugUnitTest assembleDebug
+```
+
+APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，要用同一个测试签名：
+`export TEST_KEYSTORE=<test.keystore 路径>`。
+
+测试版包名是 `dev.thermalex.deskshell.test`，开着 WebView 调试，签名是测试用的。
+正式版用另一个包名和你自己保管的密钥，release 构建会关闭 WebView 调试。
+
+## 结构
+
+- `MainActivity.kt`：全屏、WebView 安全设置、测试菜单
+- `PcAddress.kt`：地址校验和同源判断
+- `assets/inject.js`：所有对网页的注入都在这里
+- `docs/upstream-notes.md`：上游网页客户端的源码结论
+
+## 安全
+
+- 只接受 `https://*.ts.net`；明文 HTTP 被系统配置禁止；证书错误直接断开。
+- 主框架和子资源都只能访问保存的那个来源，其他请求被拦截；用户点击的外部链接交给系统浏览器。
+- 没有 `addJavascriptInterface`；网页申请摄像头、麦克风等权限一律拒绝。
+- 关闭备份、WebView 使用统计和安全浏览查询。
+- 权限只有联网和“本地网络”。后者只在系统以缺少该权限为由拒绝连接时才会弹窗申请。
