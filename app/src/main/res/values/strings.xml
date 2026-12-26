@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">掌上桌面</string>
+    <string name="app_name">TailRemote</string>
     <string name="connect_title">连接你的电脑</string>
     <string name="connect_intro">在电脑上打开 TailRemote，扫描窗口里的二维码，或复制链接</string>
     <string name="scan">扫描二维码</string>

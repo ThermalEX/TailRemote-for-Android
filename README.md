@@ -1,4 +1,4 @@
-# 掌上桌面（暂名）
+# TailRemote 安卓外壳（自用，非官方）
 
 自用的安卓外壳：在全屏 WebView 里打开自己电脑上 TailRemote 自带的网页客户端。
 这是非官方项目，和 TailRemote 作者无关。唯一取自上游的是 `assets/upstream/` 里的中文文字包（AGPL-3.0，附许可证）。
