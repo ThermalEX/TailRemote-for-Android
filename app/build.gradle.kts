@@ -9,8 +9,8 @@ android {
         applicationId = "dev.thermalex.deskshell"
         minSdk = 29
         targetSdk = 37
-        versionCode = 7
-        versionName = "0.4.2"
+        versionCode = 8
+        versionName = "0.5.0"
     }
 
     buildTypes {

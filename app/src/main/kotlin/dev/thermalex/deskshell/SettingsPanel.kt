@@ -26,11 +26,12 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         fun orientationChanged()
         fun codecChanged()
         fun reconnect()
-        fun changePc()
+        fun showDevices()
         fun resetBall()
         fun quit()
         fun closed()
         fun statsChanged()
+        fun thumbnailsChanged()
         fun openLink(url: String)
     }
 
@@ -87,9 +88,11 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         stats.clear()
 
         group("电脑") {
-            action(saved.origin?.substringAfter("://")?.substringBefore('.') ?: "未添加", "更换") { close(); actions.changePc() }
+            action(saved.device?.name ?: "未添加", "设备列表") { close(); actions.showDevices() }
             action("重新连接") { close(); actions.reconnect() }
+            toggle("设备列表显示上次的画面", saved.thumbnails) { saved.thumbnails = it; actions.thumbnailsChanged() }
         }
+        note("画面只存在这台手机里，关闭后会立即删除。")
         group("画面") {
             choice("屏幕方向", listOf("横屏", "竖屏"), if (saved.portrait) 1 else 0) { saved.portrait = it == 1; actions.orientationChanged() }
             choice("视频编码", listOf("自动", "H.264"), if (saved.forceH264) 1 else 0) { saved.forceH264 = it == 1; actions.codecChanged() }

@@ -98,5 +98,20 @@
     sample().catch(() => {});
     return { ...report, webrtc: typeof Native === 'function', hevcSupported: canReceiveHevc() };
   };
-  Object.defineProperty(window, '__shell', { value: Object.freeze({ read }) });
+
+  // 设备列表用的缩略图：把当前这一帧缩小成 JPEG。没有画面时返回 null。
+  const thumbnail = () => {
+    try {
+      const video = document.querySelector('video#screen') ?? document.querySelector('video');
+      if (!video || video.readyState < 2 || !video.videoWidth) return null;
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = Math.max(1, Math.round((480 * video.videoHeight) / video.videoWidth));
+      canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL('image/jpeg', 0.75);
+    } catch {
+      return null;
+    }
+  };
+  Object.defineProperty(window, '__shell', { value: Object.freeze({ read, thumbnail }) });
 })();

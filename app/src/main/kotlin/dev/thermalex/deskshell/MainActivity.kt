@@ -6,6 +6,7 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -38,6 +39,7 @@ import androidx.webkit.WebViewFeature
 class MainActivity : Activity() {
     private lateinit var root: FrameLayout
     private lateinit var saved: Saved
+    private lateinit var thumbnails: Thumbnails
     private lateinit var ball: FloatingBall
     private lateinit var settings: SettingsPanel
     private lateinit var overlay: StatsOverlay
@@ -50,6 +52,8 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         saved = Saved(this)
+        thumbnails = Thumbnails(this)
+        saved.watch(deviceRemoved)
         applyOrientation()
         WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -86,19 +90,31 @@ class MainActivity : Activity() {
         openSaved()
     }
 
-    // 在“更换电脑”里选好后会回到这里
+    // 在设备列表里选好后会回到这里
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         openSaved()
     }
 
     private fun openSaved() {
-        origin = saved.origin
-        if (origin == null) {
+        val chosen = saved.device?.origin
+        if (chosen == null) {
             startActivity(Intent(this, ConnectActivity::class.java))
             finish()
-        } else {
+        } else if (chosen != origin || web == null) {
+            // 选的还是正在连接的这一台时，直接回到画面，不重连
+            origin = chosen
             open()
+        }
+    }
+
+    // 在设备列表里删除了正在连接的电脑：马上断开。存成字段是因为系统只弱引用监听器
+    private val deviceRemoved = SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+        val current = origin
+        if (current != null && !isFinishing && saved.devices.none { it.origin == current }) {
+            closeWeb()
+            origin = null
+            finish()
         }
     }
 
@@ -123,6 +139,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         root.removeCallbacks(poll)
+        takeThumbnail()
         inFront = false
         // 短暂离开时不断开：网页照常收画面，回来时它会自己要一帧新的
         if (web != null && !isFinishing) {
@@ -138,6 +155,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        saved.unwatch(deviceRemoved)
         root.removeCallbacks(giveUp)
         KeepAliveService.stop(this)
         closeWeb()
@@ -153,9 +171,26 @@ class MainActivity : Activity() {
         root.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
         view.loadUrl(if (saved.forceH264) "$target/?codec=h264" else "$target/")
         view.requestFocus()
+        root.postDelayed(firstThumbnail, 5000)
+    }
+
+    private val firstThumbnail = Runnable { takeThumbnail(retry = true) }
+
+    /** 更新设备列表里的缩略图。打开设置和离开时各存一次；retry 用于刚连接时等第一帧。 */
+    private fun takeThumbnail(retry: Boolean = false) {
+        root.removeCallbacks(firstThumbnail)
+        val from = origin ?: return
+        val view = web ?: return
+        if (!saved.thumbnails) return
+        view.evaluateJavascript("window.__shell ? window.__shell.thumbnail() : null") { json ->
+            // 等结果时可能已经删除、换了电脑或关掉了这个选项
+            if (web !== view || !saved.thumbnails || saved.devices.none { it.origin == from }) return@evaluateJavascript
+            if (!thumbnails.save(from, json) && retry && inFront) root.postDelayed(firstThumbnail, 5000)
+        }
     }
 
     private fun closeWeb() {
+        root.removeCallbacks(firstThumbnail)
         web?.let {
             root.removeView(it)
             it.destroy()
@@ -261,13 +296,13 @@ class MainActivity : Activity() {
         if (failure?.isShowing == true) return
         failure = AlertDialog.Builder(this).setTitle("连接失败").setMessage(message)
             .setPositiveButton("重试") { _, _ -> open() }
-            .setNeutralButton("更换电脑") { _, _ -> changePc() }
+            .setNeutralButton("设备列表") { _, _ -> showDevices() }
             .setNegativeButton("关闭", null)
             .show()
     }
 
-    private fun changePc() {
-        startActivity(Intent(this, ConnectActivity::class.java).putExtra(ConnectActivity.EXTRA_CHANGE, true))
+    private fun showDevices() {
+        startActivity(Intent(this, ConnectActivity::class.java).putExtra(ConnectActivity.EXTRA_LIST, true))
     }
 
     private fun back() {
@@ -278,6 +313,7 @@ class MainActivity : Activity() {
         web?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         ball.visibility = View.GONE
         settings.open()
+        takeThumbnail()
         pollStats()
     }
 
@@ -290,9 +326,13 @@ class MainActivity : Activity() {
         override fun orientationChanged() = applyOrientation()
         override fun codecChanged() = open()
         override fun reconnect() = open()
-        override fun changePc() = this@MainActivity.changePc()
+        override fun showDevices() = this@MainActivity.showDevices()
         override fun resetBall() = ball.reset()
         override fun quit() = finishAndRemoveTask()
+        override fun thumbnailsChanged() {
+            if (saved.thumbnails) takeThumbnail() else thumbnails.deleteAll()
+        }
+
         override fun closed() {
             ball.visibility = View.VISIBLE
             web?.requestFocus()

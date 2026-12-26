@@ -3,6 +3,11 @@
     <string name="app_name">TailRemote</string>
     <string name="connect_title">连接你的电脑</string>
     <string name="connect_intro">在电脑上打开 TailRemote，扫描窗口里的二维码，或复制链接</string>
+    <string name="devices">我的电脑</string>
+    <string name="add">添加</string>
+    <string name="no_devices">还没有电脑。点“添加”，扫描电脑上 TailRemote 窗口里的二维码。</string>
+    <string name="offline_devices">离线设备 %1$d</string>
+    <string name="device_options">%1$s 的更多操作</string>
     <string name="scan">扫描二维码</string>
     <string name="or_link">或者用链接</string>
     <string name="link_hint">https://电脑名.xxxx.ts.net:7443</string>
