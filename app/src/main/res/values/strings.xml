@@ -16,4 +16,6 @@
     <string name="open_menu">打开设置</string>
     <string name="close_settings">关闭设置</string>
     <string name="quit">断开并退出</string>
+    <string name="keep_alive">保持和电脑的连接</string>
+    <string name="keep_alive_text">离开超过 5 分钟会自动断开</string>
 </resources>

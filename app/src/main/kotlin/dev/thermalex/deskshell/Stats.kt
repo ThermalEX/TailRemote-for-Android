@@ -18,8 +18,6 @@ data class Stats(
     val dropped: Long? = null,
     val hardware: Boolean? = null,
     val hevcSupported: Boolean? = null,
-    /** 网页自己正显示着的按钮条，左、上、右、下按画面宽高的比例。 */
-    val controls: List<List<Double>> = emptyList(),
 ) {
     /** 浮在画面上的一行。lostBefore 是上一次的累计丢包数，用来算新增。 */
     fun line(lostBefore: Long?): String {
@@ -32,10 +30,6 @@ data class Stats(
             mbps?.let { show(it, " Mbps", 1) },
             if (newlyLost > 0) "丢包 +$newlyLost" else null,
         ).joinToString("  ")
-    }
-
-    fun bars(width: Int, height: Int) = controls.filter { it.size == 4 }.map { (l, t, r, b) ->
-        Block((l * width).toFloat(), (t * height).toFloat(), (r * width).toFloat(), (b * height).toFloat())
     }
 
     /** 设置里“连接状态”的各行。 */
@@ -80,9 +74,6 @@ data class Stats(
                 dropped = number("dropped")?.toLong(),
                 hardware = value("hardware") as? Boolean,
                 hevcSupported = value("hevcSupported") as? Boolean,
-                controls = s.optJSONArray("controls")?.let { all ->
-                    (0 until all.length()).mapNotNull { i -> all.optJSONArray(i)?.let { box -> List(box.length()) { box.optDouble(it, 0.0) } } }
-                }.orEmpty(),
             )
         }
     }

@@ -93,25 +93,10 @@
     }
   };
 
-  // 网页自己的工具栏、虚拟鼠标和键盘按钮现在占着哪里，app 的实时信息要让开它们。
-  const controls = () => {
-    try {
-      return ['toolbar', 'mouseDock', 'dockKeyboard'].flatMap((id) => {
-        const el = document.getElementById(id);
-        if (!el || el.matches('.collapsed, .dock-hidden')) return [];
-        const r = el.getBoundingClientRect();
-        if (!r.width || !r.height) return [];
-        return [[r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight]];
-      });
-    } catch {
-      return [];
-    }
-  };
-
   // app 每秒调用一次：返回上一次的结果，同时开始下一次采样。
   const read = () => {
     sample().catch(() => {});
-    return { ...report, webrtc: typeof Native === 'function', hevcSupported: canReceiveHevc(), controls: controls() };
+    return { ...report, webrtc: typeof Native === 'function', hevcSupported: canReceiveHevc() };
   };
   Object.defineProperty(window, '__shell', { value: Object.freeze({ read }) });
 })();

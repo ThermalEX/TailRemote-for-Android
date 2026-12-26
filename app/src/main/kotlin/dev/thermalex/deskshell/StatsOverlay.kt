@@ -7,18 +7,18 @@ import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 
-/** 浮在画面边上的实时信息。位置由设置决定，悬浮球让它；它只让开网页自己的按钮。不接收触摸。 */
+/** 单独一层的实时信息，固定在设置选中的位置，不随其他东西移动。不接收触摸，点它等于点下面。 */
 @SuppressLint("ViewConstructor")
 class StatsOverlay(context: Context, private val saved: Saved) : TextView(context) {
     var onMoved: () -> Unit = {}
     private val dp = resources.displayMetrics.density
     private var lost: Long? = null
-    private var widest = 0
-    private var bars = emptyList<Block>()
 
     init {
         setBackgroundResource(R.drawable.stats)
-        setTextColor(context.getColor(R.color.text))
+        setTextColor(0xE6FFFFFF.toInt())
+        // 背景很淡，靠阴影保证在白色窗口上也能看清
+        setShadowLayer(3 * dp, 0f, 0f, 0xE6000000.toInt())
         textSize = 12f
         fontFeatureSettings = "tnum"
         maxLines = 1
@@ -28,11 +28,9 @@ class StatsOverlay(context: Context, private val saved: Saved) : TextView(contex
         visibility = GONE
     }
 
-    fun show(stats: Stats, bars: List<Block>) {
+    fun show(stats: Stats) {
         text = stats.line(lost)
         lost = stats.lost
-        this.bars = bars
-        settle()
     }
 
     /** 按设置显示或隐藏，并放到选中的位置。 */
@@ -58,24 +56,12 @@ class StatsOverlay(context: Context, private val saved: Saved) : TextView(contex
     fun block(): Block? {
         if (visibility != VISIBLE || width == 0) return null
         val gap = 8 * dp
-        return Block(left - gap, top + translationY - gap, right + gap, bottom + translationY + gap)
-    }
-
-    // 数字变长变短时宽度只增不减，免得悬浮球跟着来回挪
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
-        widest = minOf(maxOf(widest, measuredWidth), MeasureSpec.getSize(widthMeasureSpec))
-        if (measuredWidth < widest) super.onMeasure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.EXACTLY), heightMeasureSpec)
+        return Block(left - gap, top - gap, right + gap, bottom + gap)
     }
 
     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
         super.onLayout(changed, left, top, right, bottom)
-        if (changed) settle()
-    }
-
-    private fun settle() {
-        translationY = shiftPast(bars, left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), 8 * dp, atTop())
-        onMoved()
+        if (changed) onMoved()
     }
 
     private fun atTop() = saved.statsSpot < 3

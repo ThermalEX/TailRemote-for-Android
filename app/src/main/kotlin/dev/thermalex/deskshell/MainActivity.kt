@@ -44,6 +44,7 @@ class MainActivity : Activity() {
     private var web: WebView? = null
     private var origin: String? = null
     private var askedLocalNetwork = false
+    private var inFront = false
     private var failure: AlertDialog? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -112,17 +113,33 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        web?.onResume()
+        inFront = true
+        root.removeCallbacks(giveUp)
+        KeepAliveService.stop(this)
+        // 离开太久已经断开，或网页进程在后台被回收了
+        if (web == null && origin != null && failure?.isShowing != true) open()
         pollStats()
     }
 
     override fun onPause() {
         root.removeCallbacks(poll)
-        web?.onPause()
+        inFront = false
+        // 短暂离开时不断开：网页照常收画面，回来时它会自己要一帧新的
+        if (web != null && !isFinishing) {
+            KeepAliveService.start(this)
+            root.postDelayed(giveUp, KEEP_MS)
+        }
         super.onPause()
     }
 
+    private val giveUp = Runnable {
+        closeWeb()
+        KeepAliveService.stop(this)
+    }
+
     override fun onDestroy() {
+        root.removeCallbacks(giveUp)
+        KeepAliveService.stop(this)
         closeWeb()
         super.onDestroy()
     }
@@ -220,7 +237,7 @@ class MainActivity : Activity() {
 
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
             closeWeb()
-            fail(if (detail.didCrash()) "网页进程崩溃了。" else "网页进程被系统回收了。")
+            if (inFront) fail(if (detail.didCrash()) "网页进程崩溃了。" else "网页进程被系统回收了。")
             return true
         }
     }
@@ -296,7 +313,7 @@ class MainActivity : Activity() {
         if (!saved.stats && settings.visibility != View.VISIBLE) return
         web?.evaluateJavascript("window.__shell ? window.__shell.read() : null") {
             val stats = Stats.parse(it)
-            overlay.show(stats, stats.bars(root.width, root.height))
+            overlay.show(stats)
             settings.showStats(stats)
         }
         root.postDelayed(poll, 1000)
@@ -312,7 +329,7 @@ class MainActivity : Activity() {
         if (root.width == 0) return
         val gap = dp(6).toFloat()
         val holes = insets?.displayCutout?.boundingRects.orEmpty().map { Block(it.left - gap, it.top - gap, it.right + gap, it.bottom + gap) }
-        ball.place(BallPlacement(root.width.toFloat(), root.height.toFloat(), dp(48).toFloat(), dp(16).toFloat(), holes + listOfNotNull(overlay.block())))
+        ball.place(BallPlacement(root.width.toFloat(), root.height.toFloat(), dp(48).toFloat(), dp(6).toFloat(), dp(16).toFloat(), holes + listOfNotNull(overlay.block())))
     }
 
     private val rehide = Runnable { hideSystemBars() }
@@ -343,4 +360,9 @@ class MainActivity : Activity() {
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private companion object {
+        /** 切到后台后保持连接的时间。 */
+        const val KEEP_MS = 5 * 60 * 1000L
+    }
 }

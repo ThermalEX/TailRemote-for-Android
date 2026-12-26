@@ -113,7 +113,7 @@ class Saved(context: Context) {
         get() = prefs.getInt("statsSpot", 2).coerceIn(0, 5)
         set(value) = prefs.edit().putInt("statsSpot", value).apply()
 
-    /** 悬浮球在可用范围里的比例位置，横竖屏共用；0,0 是左上角。 */
+    /** 悬浮球靠哪边（0 左，1 右）和高度的比例，横竖屏共用；0,0 是左上角。 */
     var ball: Pair<Float, Float>
         get() = prefs.getFloat("ballX", 0f) to prefs.getFloat("ballY", 0f)
         set(value) = prefs.edit().putFloat("ballX", value.first).putFloat("ballY", value.second).apply()

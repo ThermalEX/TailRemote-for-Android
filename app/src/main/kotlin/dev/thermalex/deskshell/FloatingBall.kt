@@ -6,9 +6,10 @@ import android.graphics.Rect
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
+import android.view.animation.DecelerateInterpolator
 import kotlin.math.hypot
 
-/** 可以拖到任意位置的悬浮球。点一下打开设置；几秒不碰就变淡，少挡画面。 */
+/** 悬浮球。可以拖动，松手后吸附到较近的左边或右边；点一下打开设置，几秒不碰就变淡。 */
 @SuppressLint("ViewConstructor")
 class FloatingBall(context: Context, private val saved: Saved) : View(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
@@ -40,9 +41,12 @@ class FloatingBall(context: Context, private val saved: Saved) : View(context) {
         wake()
     }
 
-    private fun settle() {
-        val (fx, fy) = saved.ball
-        placement?.fromFraction(fx, fy)?.let { moveTo(it) }
+    private fun settle(animated: Boolean = false) {
+        val (side, height) = saved.ball
+        val (x, y) = placement?.rest(side >= 0.5f, height) ?: return
+        if (x == translationX && y == translationY) return
+        if (animated) animate().translationX(x).translationY(y).setDuration(220).setInterpolator(DecelerateInterpolator())
+        else moveTo(x to y)
     }
 
     private fun moveTo(position: Pair<Float, Float>) {
@@ -76,14 +80,18 @@ class FloatingBall(context: Context, private val saved: Saved) : View(context) {
             }
             MotionEvent.ACTION_MOVE -> {
                 if (!dragging && hypot(event.rawX - downX, event.rawY - downY) > slop) dragging = true
-                if (dragging) placement?.clamp(event.rawX - grabX, event.rawY - grabY)?.let { moveTo(it) }
+                if (dragging) placement?.drag(event.rawX - grabX, event.rawY - grabY)?.let { moveTo(it) }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (dragging) {
-                    placement?.let { saved.ball = it.toFraction(translationX, translationY) }
-                            } else if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
+                val dragged = dragging
                 dragging = false
                 wake()
+                if (dragged) {
+                    placement?.let { saved.ball = (if (it.nearerRight(translationX)) 1f else 0f) to it.fraction(translationY) }
+                    settle(animated = true)
+                } else if (event.actionMasked == MotionEvent.ACTION_UP) {
+                    performClick()
+                }
             }
         }
         return true
