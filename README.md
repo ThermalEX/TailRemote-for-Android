@@ -1,8 +1,8 @@
-# TailRemote 安卓外壳（自用，非官方）
+# TailRemote for Android
 
 自用的安卓外壳：在全屏 WebView 里打开自己电脑上 [TailRemote](https://github.com/LewisOrton/tailremote) 自带的网页客户端。
 
-> **这是个人做的非官方项目**，和 TailRemote 作者无关，也没有得到其认可。app 里显示的名称只为自己用着方便，图标不是官方图标。官方项目见上面的链接。
+> **Unofficial personal project. 这是个人做的非官方项目**，和 TailRemote 作者无关，也没有得到其认可。app 里显示的名称只为自己用着方便，图标不是官方图标。官方项目见上面的链接。
 
 当前是测试版：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
 
