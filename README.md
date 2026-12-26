@@ -1,7 +1,8 @@
 # TailRemote 安卓外壳（自用，非官方）
 
-自用的安卓外壳：在全屏 WebView 里打开自己电脑上 TailRemote 自带的网页客户端。
-这是非官方项目，和 TailRemote 作者无关。唯一取自上游的是 `assets/upstream/` 里的中文文字包（AGPL-3.0，附许可证）。
+自用的安卓外壳：在全屏 WebView 里打开自己电脑上 [TailRemote](https://github.com/LewisOrton/tailremote) 自带的网页客户端。
+
+> **这是个人做的非官方项目**，和 TailRemote 作者无关，也没有得到其认可。app 里显示的名称只为自己用着方便，图标不是官方图标。官方项目见上面的链接。
 
 当前是测试版：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
 
@@ -37,3 +38,9 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 - 没有 `addJavascriptInterface`；网页申请摄像头、麦克风等权限一律拒绝。
 - 关闭备份、WebView 使用统计和安全浏览查询。
 - 权限有联网、相机和“本地网络”。相机只在扫码时申请，画面不保存也不上传。“本地网络”只在系统以缺少该权限为由拒绝连接时才会弹窗申请。
+
+## 来自上游的内容
+
+`app/src/main/assets/upstream/zh-Hans.json` 原样取自 TailRemote v2.5.0 的 `web/i18n/zh-Hans.json`，按 AGPL-3.0 授权。
+许可证全文和来源说明在同目录的 [LICENSE](app/src/main/assets/upstream/LICENSE) 和 [NOTICE.txt](app/src/main/assets/upstream/NOTICE.txt)。
+依赖 ZXing core、androidx.webkit 和 Kotlin，均为 Apache License 2.0。
