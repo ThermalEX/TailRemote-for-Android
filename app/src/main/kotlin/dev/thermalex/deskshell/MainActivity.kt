@@ -63,7 +63,7 @@ class MainActivity : Activity() {
         settings = SettingsPanel(this, saved, SettingsActions())
         val size = dp(48)
         overlay = StatsOverlay(this, saved)
-        ball.onRest = { overlay.arrange(root.rootWindowInsets, ball) }
+        overlay.onMoved = { placeBall(root.rootWindowInsets) }
         root.addView(overlay, FrameLayout.LayoutParams(-2, -2))
         root.addView(ball, FrameLayout.LayoutParams(size, size))
         root.addView(settings, FrameLayout.LayoutParams(-1, -1))
@@ -283,7 +283,7 @@ class MainActivity : Activity() {
 
         override fun openLink(url: String) = openExternal(Uri.parse(url))
         override fun statsChanged() {
-            overlay.arrange(root.rootWindowInsets, ball)
+            overlay.arrange(root.rootWindowInsets)
             pollStats()
         }
     }
@@ -296,7 +296,7 @@ class MainActivity : Activity() {
         if (!saved.stats && settings.visibility != View.VISIBLE) return
         web?.evaluateJavascript("window.__shell ? window.__shell.read() : null") {
             val stats = Stats.parse(it)
-            overlay.show(stats)
+            overlay.show(stats, stats.bars(root.width, root.height))
             settings.showStats(stats)
         }
         root.postDelayed(poll, 1000)
@@ -304,12 +304,15 @@ class MainActivity : Activity() {
 
     private fun arrange(insets: WindowInsets?) {
         settings.fit(insets)
+        overlay.arrange(insets)
+        placeBall(insets)
+    }
+
+    private fun placeBall(insets: WindowInsets?) {
         if (root.width == 0) return
         val gap = dp(6).toFloat()
-        val holes = insets?.displayCutout?.boundingRects.orEmpty().map {
-            BallPlacement.Hole(it.left - gap, it.top - gap, it.right + gap, it.bottom + gap)
-        }
-        ball.place(BallPlacement(root.width.toFloat(), root.height.toFloat(), dp(48).toFloat(), dp(16).toFloat(), holes))
+        val holes = insets?.displayCutout?.boundingRects.orEmpty().map { Block(it.left - gap, it.top - gap, it.right + gap, it.bottom + gap) }
+        ball.place(BallPlacement(root.width.toFloat(), root.height.toFloat(), dp(48).toFloat(), dp(16).toFloat(), holes + listOfNotNull(overlay.block())))
     }
 
     private val rehide = Runnable { hideSystemBars() }

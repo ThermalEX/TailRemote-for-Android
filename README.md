@@ -22,7 +22,7 @@
 - 扫描电脑端窗口里的二维码，或粘贴“复制链接”得到的链接来连接；之后打开 app 直接进入
 - 全屏显示，横屏和竖屏可切换，连接时屏幕常亮
 - 悬浮球可以拖到任意位置，会让开摄像头；点它或按返回打开设置
-- 可以在画面一角显示帧率、网络延迟、解码时间、码率和丢包
+- 可以在画面上六个位置之一显示帧率、网络延迟、解码时间、码率和丢包
 - 视频编码自动选择，也可以固定用 H.264
 
 需要 Android 10 以上，手机和电脑都装好 Tailscale 并登录同一个网络，电脑端运行 TailRemote（按 2.5.0 开发）。
@@ -47,7 +47,7 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 ## 结构
 
 - `ConnectActivity.kt`、`ScanActivity.kt`、`QrDecoder.kt`：添加电脑、扫码（ZXing，离线识别）
-- `FloatingBall.kt`、`BallPlacement.kt`：可拖动的悬浮球，会让开摄像头
+- `FloatingBall.kt`、`Placement.kt`：可拖动的悬浮球，会让开摄像头和实时信息
 - `SettingsPanel.kt`：设置界面
 - `Stats.kt`、`StatsOverlay.kt`：连接统计，以及画面一角的实时信息
 - `MainActivity.kt`：全屏、WebView 安全设置

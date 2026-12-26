@@ -13,7 +13,6 @@ import kotlin.math.hypot
 class FloatingBall(context: Context, private val saved: Saved) : View(context) {
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
     private val fade = Runnable { animate().alpha(IDLE_ALPHA).setDuration(400) }
-    var onRest: () -> Unit = {}
     private var placement: BallPlacement? = null
     private var downX = 0f
     private var downY = 0f
@@ -44,7 +43,6 @@ class FloatingBall(context: Context, private val saved: Saved) : View(context) {
     private fun settle() {
         val (fx, fy) = saved.ball
         placement?.fromFraction(fx, fy)?.let { moveTo(it) }
-        onRest()
     }
 
     private fun moveTo(position: Pair<Float, Float>) {
@@ -83,8 +81,7 @@ class FloatingBall(context: Context, private val saved: Saved) : View(context) {
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (dragging) {
                     placement?.let { saved.ball = it.toFraction(translationX, translationY) }
-                    onRest()
-                } else if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
+                            } else if (event.actionMasked == MotionEvent.ACTION_UP) performClick()
                 dragging = false
                 wake()
             }

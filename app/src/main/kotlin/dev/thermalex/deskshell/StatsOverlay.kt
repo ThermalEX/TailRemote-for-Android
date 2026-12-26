@@ -3,16 +3,18 @@ package dev.thermalex.deskshell
 import android.annotation.SuppressLint
 import android.content.Context
 import android.view.Gravity
-import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.TextView
 
-/** 浮在画面一角的实时信息。不接收触摸，点它等于点下面的桌面。 */
+/** 浮在画面边上的实时信息。位置由设置决定，悬浮球让它；它只让开网页自己的按钮。不接收触摸。 */
 @SuppressLint("ViewConstructor")
 class StatsOverlay(context: Context, private val saved: Saved) : TextView(context) {
+    var onMoved: () -> Unit = {}
     private val dp = resources.displayMetrics.density
     private var lost: Long? = null
+    private var widest = 0
+    private var bars = emptyList<Block>()
 
     init {
         setBackgroundResource(R.drawable.stats)
@@ -26,39 +28,55 @@ class StatsOverlay(context: Context, private val saved: Saved) : TextView(contex
         visibility = GONE
     }
 
-    fun show(stats: Stats) {
+    fun show(stats: Stats, bars: List<Block>) {
         text = stats.line(lost)
         lost = stats.lost
+        this.bars = bars
+        settle()
     }
 
-    /** 按设置显示或隐藏，并放到选中的角；挡住悬浮球时沿竖直方向让开。 */
-    fun arrange(insets: WindowInsets?, ball: View) {
+    /** 按设置显示或隐藏，并放到选中的位置。 */
+    fun arrange(insets: WindowInsets?) {
         visibility = if (saved.stats) VISIBLE else GONE
         if (!saved.stats) {
             lost = null
             text = Stats().line(null)
+            onMoved()
             return
         }
-        val top = saved.statsCorner < 2
-        val left = saved.statsCorner % 2 == 0
         val gap = (16 * dp).toInt()
         val cutout = insets?.displayCutout
+        val side = when (saved.statsSpot % 3) { 0 -> Gravity.LEFT; 1 -> Gravity.CENTER_HORIZONTAL; else -> Gravity.RIGHT }
+        gravity = side
         val params = layoutParams as FrameLayout.LayoutParams
-        params.gravity = (if (top) Gravity.TOP else Gravity.BOTTOM) or (if (left) Gravity.LEFT else Gravity.RIGHT)
+        params.gravity = (if (atTop()) Gravity.TOP else Gravity.BOTTOM) or side
         params.setMargins(gap, gap + (cutout?.safeInsetTop ?: 0), gap, gap + (cutout?.safeInsetBottom ?: 0))
         layoutParams = params
-        post { avoid(ball, top) }
     }
 
-    private fun avoid(ball: View, top: Boolean) {
-        val size = ball.layoutParams.width
-        val hits = ball.translationX < right && ball.translationX + size > left &&
-            ball.translationY < bottom && ball.translationY + size > this.top
+    /** 现在占的地方，四周留一点空，给悬浮球避让用。 */
+    fun block(): Block? {
+        if (visibility != VISIBLE || width == 0) return null
         val gap = 8 * dp
-        translationY = when {
-            !hits -> 0f
-            top -> ball.translationY + size + gap - this.top
-            else -> ball.translationY - gap - bottom
-        }
+        return Block(left - gap, top + translationY - gap, right + gap, bottom + translationY + gap)
     }
+
+    // 数字变长变短时宽度只增不减，免得悬浮球跟着来回挪
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+        widest = minOf(maxOf(widest, measuredWidth), MeasureSpec.getSize(widthMeasureSpec))
+        if (measuredWidth < widest) super.onMeasure(MeasureSpec.makeMeasureSpec(widest, MeasureSpec.EXACTLY), heightMeasureSpec)
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (changed) settle()
+    }
+
+    private fun settle() {
+        translationY = shiftPast(bars, left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat(), 8 * dp, atTop())
+        onMoved()
+    }
+
+    private fun atTop() = saved.statsSpot < 3
 }

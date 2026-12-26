@@ -96,14 +96,14 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         }
         note("自动会优先使用更省流量的 HEVC。画面花屏或打不开时再选 H.264。")
         group("实时信息") {
-            var corner: View? = null
+            var spot: View? = null
             toggle("在画面上显示帧率、延迟等", saved.stats) {
                 saved.stats = it
-                corner?.visibility = if (it) VISIBLE else GONE
+                spot?.visibility = if (it) VISIBLE else GONE
                 actions.statsChanged()
             }
-            corner = choice("显示位置", listOf("左上", "右上", "左下", "右下"), saved.statsCorner) { saved.statsCorner = it; actions.statsChanged() }
-            corner.visibility = if (saved.stats) VISIBLE else GONE
+            spot = screen("显示位置", saved.statsSpot) { saved.statsSpot = it; actions.statsChanged() }
+            spot.visibility = if (saved.stats) VISIBLE else GONE
         }
         group("悬浮球") {
             action("放回左上角") { actions.resetBall(); toast("已放回左上角") }
@@ -165,7 +165,6 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         val view = inflater.inflate(R.layout.settings_choice, this, false)
         view.findViewById<TextView>(R.id.label).text = label
         val group = view.findViewById<RadioGroup>(R.id.choices)
-        if (options.size > 2) group.layoutParams.width = (options.size * 54 * resources.displayMetrics.density).toInt()
         val ids = options.mapIndexed { i, option ->
             val button = inflater.inflate(R.layout.settings_segment, group, false) as RadioButton
             button.id = generateViewId()
@@ -175,6 +174,28 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
             button.id
         }
         group.setOnCheckedChangeListener { _, id -> changed(ids.indexOf(id)) }
+        addView(view)
+        return view
+    }
+
+    /** 一个代表屏幕的长方形，上下各三个位置。 */
+    private fun ViewGroup.screen(label: String, selected: Int, changed: (Int) -> Unit): View {
+        val inflater = LayoutInflater.from(context)
+        val view = inflater.inflate(R.layout.settings_screen, this, false)
+        view.findViewById<TextView>(R.id.label).text = label
+        val spots = ArrayList<RadioButton>()
+        for ((i, name) in listOf("左上", "中上", "右上", "左下", "中下", "右下").withIndex()) {
+            val row = view.findViewById<LinearLayout>(if (i < 3) R.id.top else R.id.bottom)
+            val spot = inflater.inflate(R.layout.settings_spot, row, false) as RadioButton
+            spot.text = name
+            spot.isChecked = i == selected
+            spot.setOnClickListener {
+                spots.forEach { it.isChecked = it === spot }
+                changed(i)
+            }
+            spots += spot
+            row.addView(spot)
+        }
         addView(view)
         return view
     }
