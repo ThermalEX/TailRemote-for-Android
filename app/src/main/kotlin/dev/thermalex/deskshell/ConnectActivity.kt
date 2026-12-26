@@ -103,6 +103,16 @@ class Saved(context: Context) {
         get() = prefs.getBoolean("h264", false)
         set(value) = prefs.edit().putBoolean("h264", value).apply()
 
+    /** 是否在画面上显示实时信息。 */
+    var stats: Boolean
+        get() = prefs.getBoolean("stats", false)
+        set(value) = prefs.edit().putBoolean("stats", value).apply()
+
+    /** 0 左上，1 右上，2 左下，3 右下。 */
+    var statsCorner: Int
+        get() = prefs.getInt("statsCorner", 1).coerceIn(0, 3)
+        set(value) = prefs.edit().putInt("statsCorner", value).apply()
+
     /** 悬浮球在可用范围里的比例位置，横竖屏共用；0,0 是左上角。 */
     var ball: Pair<Float, Float>
         get() = prefs.getFloat("ballX", 0f) to prefs.getFloat("ballY", 0f)

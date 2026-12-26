@@ -40,6 +40,7 @@ class MainActivity : Activity() {
     private lateinit var saved: Saved
     private lateinit var ball: FloatingBall
     private lateinit var settings: SettingsPanel
+    private lateinit var overlay: StatsOverlay
     private var web: WebView? = null
     private var origin: String? = null
     private var askedLocalNetwork = false
@@ -61,6 +62,9 @@ class MainActivity : Activity() {
         ball = FloatingBall(this, saved).apply { setOnClickListener { openSettings() } }
         settings = SettingsPanel(this, saved, SettingsActions())
         val size = dp(48)
+        overlay = StatsOverlay(this, saved)
+        ball.onRest = { overlay.arrange(root.rootWindowInsets, ball) }
+        root.addView(overlay, FrameLayout.LayoutParams(-2, -2))
         root.addView(ball, FrameLayout.LayoutParams(size, size))
         root.addView(settings, FrameLayout.LayoutParams(-1, -1))
         setContentView(root)
@@ -109,9 +113,11 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         web?.onResume()
+        pollStats()
     }
 
     override fun onPause() {
+        root.removeCallbacks(poll)
         web?.onPause()
         super.onPause()
     }
@@ -255,6 +261,7 @@ class MainActivity : Activity() {
         web?.let { getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(it.windowToken, 0) }
         ball.visibility = View.GONE
         settings.open()
+        pollStats()
     }
 
     private fun applyOrientation() {
@@ -274,9 +281,25 @@ class MainActivity : Activity() {
             web?.requestFocus()
         }
 
-        override fun readStats(done: (String?) -> Unit) {
-            web?.evaluateJavascript("window.__shell ? window.__shell.read() : null") { done(it) } ?: done(null)
+        override fun openLink(url: String) = openExternal(Uri.parse(url))
+        override fun statsChanged() {
+            overlay.arrange(root.rootWindowInsets, ball)
+            pollStats()
         }
+    }
+
+    private val poll = Runnable { pollStats() }
+
+    /** 浮窗和设置共用这一次读取。两个都没显示时停下，不产生开销。 */
+    private fun pollStats() {
+        root.removeCallbacks(poll)
+        if (!saved.stats && settings.visibility != View.VISIBLE) return
+        web?.evaluateJavascript("window.__shell ? window.__shell.read() : null") {
+            val stats = Stats.parse(it)
+            overlay.show(stats)
+            settings.showStats(stats)
+        }
+        root.postDelayed(poll, 1000)
     }
 
     private fun arrange(insets: WindowInsets?) {

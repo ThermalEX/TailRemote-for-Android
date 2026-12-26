@@ -1,8 +1,31 @@
+<p align="center"><img src="docs/images/icon.svg" width="96" alt="图标"></p>
+
 # TailRemote for Android
 
-自用的安卓外壳：在全屏 WebView 里打开自己电脑上 [TailRemote](https://github.com/LewisOrton/tailremote) 自带的网页客户端。
+用安卓手机全屏控制自己的 Windows 电脑。它在 WebView 里打开电脑上 [TailRemote](https://github.com/LewisOrton/tailremote) 自带的网页客户端，画面、触控和解码都由那个网页完成；app 负责连接、全屏和设置。
 
-> **Unofficial personal project. 这是个人做的非官方项目**，和 TailRemote 作者无关，也没有得到其认可。app 里显示的名称只为自己用着方便，图标不是官方图标。官方项目见上面的链接。
+> **Unofficial personal project. 这是个人做的非官方项目**，和 TailRemote 作者无关，也没有得到其认可。图标不是官方图标，官方项目见上面的链接。
+
+![横屏画面，左上角是悬浮球，右上角是实时信息](docs/images/desktop.png)
+
+![横屏时设置从右侧滑出](docs/images/settings-landscape.png)
+
+<p>
+  <img src="docs/images/connect.png" width="300" alt="连接页：扫描二维码或粘贴链接">
+  <img src="docs/images/settings-stats.png" width="300" alt="竖屏设置：实时信息、连接状态和关于">
+</p>
+
+图中的桌面、电脑名和数据都是示例。
+
+## 功能
+
+- 扫描电脑端窗口里的二维码，或粘贴“复制链接”得到的链接来连接；之后打开 app 直接进入
+- 全屏显示，横屏和竖屏可切换，连接时屏幕常亮
+- 悬浮球可以拖到任意位置，会让开摄像头；点它或按返回打开设置
+- 可以在画面一角显示帧率、网络延迟、解码时间、码率和丢包
+- 视频编码自动选择，也可以固定用 H.264
+
+需要 Android 10 以上，手机和电脑都装好 Tailscale 并登录同一个网络，电脑端运行 TailRemote（按 2.5.0 开发）。
 
 当前是测试版：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
 
@@ -25,7 +48,8 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 
 - `ConnectActivity.kt`、`ScanActivity.kt`、`QrDecoder.kt`：添加电脑、扫码（ZXing，离线识别）
 - `FloatingBall.kt`、`BallPlacement.kt`：可拖动的悬浮球，会让开摄像头
-- `SettingsPanel.kt`：设置界面和连接状态
+- `SettingsPanel.kt`：设置界面
+- `Stats.kt`、`StatsOverlay.kt`：连接统计，以及画面一角的实时信息
 - `MainActivity.kt`：全屏、WebView 安全设置
 - `PcAddress.kt`：地址校验和同源判断
 - `assets/inject.js`：所有对网页的注入都在这里
@@ -39,7 +63,11 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 - 关闭备份、WebView 使用统计和安全浏览查询。
 - 权限有联网、相机和“本地网络”。相机只在扫码时申请，画面不保存也不上传。“本地网络”只在系统以缺少该权限为由拒绝连接时才会弹窗申请。
 
-## 来自上游的内容
+## 许可证
+
+Copyright © 2026 ThermalEX。本项目以 [AGPL-3.0](LICENSE) 授权。
+
+### 来自上游的内容
 
 `app/src/main/assets/upstream/zh-Hans.json` 原样取自 TailRemote v2.5.0 的 `web/i18n/zh-Hans.json`，按 AGPL-3.0 授权。
 许可证全文和来源说明在同目录的 [LICENSE](app/src/main/assets/upstream/LICENSE) 和 [NOTICE.txt](app/src/main/assets/upstream/NOTICE.txt)。
