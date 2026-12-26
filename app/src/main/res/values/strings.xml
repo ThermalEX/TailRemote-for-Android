@@ -6,7 +6,7 @@
     <string name="devices">我的电脑</string>
     <string name="add">添加</string>
     <string name="no_devices">还没有电脑。点“添加”，扫描电脑上 TailRemote 窗口里的二维码。</string>
-    <string name="offline_devices">离线设备 %1$d</string>
+    <string name="group_options">分组 %1$s 的更多操作</string>
     <string name="device_options">%1$s 的更多操作</string>
     <string name="scan">扫描二维码</string>
     <string name="or_link">或者用链接</string>

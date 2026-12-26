@@ -30,7 +30,7 @@
 
 ## 功能
 
-- **多台电脑**：首页显示每台的名称、上次的画面和是否在线，也可以设一台自动连接
+- **多台电脑**：首页显示每台的名称、上次的画面和是否在线，可以分组，也可以设一台自动连接
 - **扫码添加**：扫描电脑端窗口里的二维码，或粘贴链接
 - **全屏画面**：横屏竖屏可切换，连接时屏幕常亮，短暂切到后台不断开
 - **悬浮球**：自动吸附左右边缘，让开摄像头，点它打开设置
@@ -92,9 +92,9 @@ APK 在 `app/build/outputs/apk/debug/`。测试版的包名带 `.test`，可以�
 | `ConnectActivity.kt` | 首页的设备列表，也是桌面图标的入口 |
 | `AddActivity.kt`、`ScanActivity.kt`、`QrDecoder.kt` | 添加电脑、离线识别二维码 |
 | `MainActivity.kt` | 全屏画面和 WebView 安全设置 |
-| `SettingsPanel.kt` | 设置 |
+| `SettingsPanel.kt`、`SettingsActivity.kt` | 设置：盖在画面上的，和从首页打开的 |
 | `FloatingBall.kt`、`Placement.kt`、`StatsOverlay.kt`、`Stats.kt` | 悬浮球和实时信息 |
-| `Device.kt`、`Saved.kt`、`Thumbnails.kt`、`Reachability.kt` | 设备列表、设置、缩略图、在线检查 |
+| `Device.kt`、`Saved.kt`、`Thumbnails.kt`、`Reachability.kt` | 设备和分组、设置、缩略图、在线检查 |
 | `Updater.kt` | 应用内更新 |
 | `KeepAliveService.kt` | 短暂切到后台时保持连接 |
 | `PcAddress.kt` | 地址校验和同源判断 |

@@ -10,6 +10,8 @@ enum class Reachability(val label: String) {
     OFFLINE("离线"),
     BAD_CERTIFICATE("证书异常");
 
+    val isOffline get() = this == OFFLINE || this == BAD_CERTIFICATE
+
     companion object {
         /** 请求网页自己也会用的状态接口，只看有没有正常回应，不读取内容。会阻塞，要在后台线程调用。 */
         fun check(origin: String): Reachability {

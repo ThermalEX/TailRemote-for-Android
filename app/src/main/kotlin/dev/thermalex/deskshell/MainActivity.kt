@@ -4,7 +4,6 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.AlertDialog
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ActivityInfo
@@ -30,7 +29,6 @@ import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
-import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -45,6 +43,7 @@ class MainActivity : Activity() {
     private lateinit var overlay: StatsOverlay
     private var web: WebView? = null
     private var origin: String? = null
+    private var openedWithH264 = false
     private var askedLocalNetwork = false
     private var inFront = false
     private var failure: AlertDialog? = null
@@ -132,8 +131,12 @@ class MainActivity : Activity() {
         inFront = true
         root.removeCallbacks(giveUp)
         KeepAliveService.stop(this)
+        // 离开期间可能在设备列表的设置里改过方向、编码、实时信息或悬浮球
+        applyOrientation()
+        arrange(root.rootWindowInsets)
         // 离开太久已经断开，或网页进程在后台被回收了
-        if (web == null && origin != null && failure?.isShowing != true) open()
+        val needsOpen = if (web == null) failure?.isShowing != true else openedWithH264 != saved.forceH264
+        if (origin != null && needsOpen) open()
         pollStats()
     }
 
@@ -168,6 +171,7 @@ class MainActivity : Activity() {
         closeWeb()
         val view = createWeb(target)
         web = view
+        openedWithH264 = saved.forceH264
         root.addView(view, 0, FrameLayout.LayoutParams(-1, -1))
         view.loadUrl(if (saved.forceH264) "$target/?codec=h264" else "$target/")
         view.requestFocus()
@@ -234,7 +238,7 @@ class MainActivity : Activity() {
             val url = request.url
             if (PcAddress.sameOrigin(url.toString(), target)) return false
             // 只有用户自己点的 http(s) 链接才交给系统浏览器，其余一律丢弃
-            if (request.isForMainFrame && request.hasGesture() && url.scheme in setOf("http", "https")) openExternal(url)
+            if (request.isForMainFrame && request.hasGesture() && url.scheme in setOf("http", "https")) openInBrowser(url)
             return true
         }
 
@@ -280,14 +284,6 @@ class MainActivity : Activity() {
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
         open()
-    }
-
-    private fun openExternal(url: Uri) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, "没有可用的浏览器", Toast.LENGTH_SHORT).show()
-        }
     }
 
     private fun fail(message: String) {
@@ -338,7 +334,7 @@ class MainActivity : Activity() {
             web?.requestFocus()
         }
 
-        override fun openLink(url: String) = openExternal(Uri.parse(url))
+        override fun openLink(url: String) = openInBrowser(Uri.parse(url))
         override fun statsChanged() {
             overlay.arrange(root.rootWindowInsets)
             pollStats()

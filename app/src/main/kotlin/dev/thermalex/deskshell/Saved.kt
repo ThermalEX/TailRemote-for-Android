@@ -15,12 +15,12 @@ class Saved(context: Context) {
             return (0 until list.length()).mapNotNull { i ->
                 val item = list.optJSONObject(i) ?: return@mapNotNull null
                 val origin = item.optString("origin").ifEmpty { return@mapNotNull null }
-                Device(origin, item.optString("name").ifEmpty { Device.defaultName(origin) }, item.optBoolean("auto"))
+                Device(origin, item.optString("name").ifEmpty { Device.defaultName(origin) }, item.optBoolean("auto"), item.optString("group").ifEmpty { null })
             }
         }
         set(value) {
             val list = JSONArray()
-            value.forEach { list.put(JSONObject().put("origin", it.origin).put("name", it.name).put("auto", it.auto)) }
+            value.forEach { list.put(JSONObject().put("origin", it.origin).put("name", it.name).put("auto", it.auto).put("group", it.group)) }
             prefs.edit().putString(DEVICES, list.toString()).apply()
         }
 
@@ -37,9 +37,18 @@ class Saved(context: Context) {
 
     val device: Device? get() = origin?.let { current -> devices.firstOrNull { it.origin == current } }
 
-    var offlineCollapsed: Boolean
-        get() = prefs.getBoolean("offlineCollapsed", false)
-        set(value) = prefs.edit().putBoolean("offlineCollapsed", value).apply()
+    /** 用户自建的分组，按显示顺序。 */
+    var groups: List<String>
+        get() {
+            val list = runCatching { JSONArray(prefs.getString("groups", "[]")) }.getOrElse { JSONArray() }
+            return (0 until list.length()).map { list.optString(it) }.filter { it.isNotEmpty() }
+        }
+        set(value) = prefs.edit().putString("groups", JSONArray(value).toString()).apply()
+
+    /** 首页上收起的各段，存的是 Section.key。 */
+    var collapsed: Set<String>
+        get() = prefs.getStringSet("collapsed", null).orEmpty().toSet()
+        set(value) = prefs.edit().putStringSet("collapsed", value).apply()
 
     /** 设备列表里是否显示上次的画面。 */
     var thumbnails: Boolean

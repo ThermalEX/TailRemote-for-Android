@@ -19,18 +19,27 @@ import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
-/** 设置界面：横屏时从右侧盖住一部分画面，竖屏时占满全屏。打开时连接不会断。 */
+/**
+ * 设置界面。连接时盖在画面上：横屏时从右侧盖住一部分，竖屏时占满全屏，打开时连接不会断。
+ * connected 为 false 时是单独的一页，不显示只对当前连接有意义的项目。
+ */
 @SuppressLint("ViewConstructor")
-class SettingsPanel(context: Context, private val saved: Saved, private val actions: Actions) : FrameLayout(context) {
+class SettingsPanel(
+    context: Context,
+    private val saved: Saved,
+    private val actions: Actions,
+    private val connected: Boolean = true,
+) : FrameLayout(context) {
+    /** 没有连接电脑时用不到的操作不必实现。 */
     interface Actions {
-        fun orientationChanged()
-        fun codecChanged()
-        fun reconnect()
-        fun showDevices()
+        fun orientationChanged() {}
+        fun codecChanged() {}
+        fun statsChanged() {}
+        fun reconnect() {}
+        fun showDevices() {}
+        fun quit() {}
         fun resetBall()
-        fun quit()
         fun closed()
-        fun statsChanged()
         fun thumbnailsChanged()
         fun openLink(url: String)
     }
@@ -40,9 +49,11 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
     private val stats = LinkedHashMap<String, TextView>()
     private var report = ""
     init {
-        setBackgroundColor(0x80000000.toInt())
         visibility = GONE
-        setOnClickListener { close() }
+        if (connected) {
+            setBackgroundColor(0x80000000.toInt())
+            setOnClickListener { close() }
+        }
         // 点在面板空白处不应该关闭它
         sheet.isClickable = true
         sheet.findViewById<View>(R.id.close).setOnClickListener { close() }
@@ -54,6 +65,7 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         build()
         visibility = VISIBLE
         (list.parent as View).scrollTo(0, 0)
+        if (!connected) return
         val distance = 48 * resources.displayMetrics.density
         alpha = 0f
         sheet.translationX = distance
@@ -72,6 +84,12 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
     fun fit(insets: WindowInsets?) {
         val dp = resources.displayMetrics.density
         val wide = resources.configuration.screenWidthDp >= 600
+        if (!connected) {
+            // 单独一页时由外层避开系统栏，横屏时内容居中，不拉满整个宽度
+            sheet.layoutParams = LayoutParams(if (wide) (560 * dp).toInt() else -1, -1, Gravity.CENTER_HORIZONTAL)
+            sheet.setPadding((20 * dp).toInt(), 0, (20 * dp).toInt(), 0)
+            return
+        }
         sheet.layoutParams = LayoutParams(if (wide) (440 * dp).toInt() else -1, -1, Gravity.END)
         val cutout = insets?.displayCutout
         val side = (20 * dp).toInt()
@@ -87,10 +105,14 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         list.removeAllViews()
         stats.clear()
 
-        group("电脑") {
-            action(saved.device?.name ?: "未添加", "设备列表") { close(); actions.showDevices() }
-            action("重新连接") { close(); actions.reconnect() }
-            toggle("设备列表显示上次的画面", saved.thumbnails) { saved.thumbnails = it; actions.thumbnailsChanged() }
+        if (connected) {
+            group("电脑") {
+                action(saved.device?.name ?: "未添加", "设备列表") { close(); actions.showDevices() }
+                action("重新连接") { close(); actions.reconnect() }
+            }
+        }
+        group("设备列表") {
+            toggle("显示上次的画面", saved.thumbnails) { saved.thumbnails = it; actions.thumbnailsChanged() }
         }
         note("画面只存在这台手机里，关闭后会立即删除。")
         group("画面") {
@@ -111,11 +133,13 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
         group("悬浮球") {
             action("放回左上角") { actions.resetBall(); toast("已放回左上角") }
         }
-        group("连接状态") {
-            for (name in Stats().rows().keys) info(name, "—")
-            action("复制诊断信息") {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("stats", report))
-                toast("已复制，不包含电脑地址")
+        if (connected) {
+            group("连接状态") {
+                for (name in Stats().rows().keys) info(name, "—")
+                action("复制诊断信息") {
+                    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("stats", report))
+                    toast("已复制，不包含电脑地址")
+                }
             }
         }
         group("关于") {
@@ -126,6 +150,7 @@ class SettingsPanel(context: Context, private val saved: Saved, private val acti
             action("开源许可", "AGPL-3.0") { showLicences() }
         }
         note("个人制作的非官方客户端，和 TailRemote 作者无关。")
+        if (!connected) return
         val quit = LayoutInflater.from(context).inflate(R.layout.settings_quit, list, false)
         quit.setOnClickListener { actions.quit() }
         list.addView(quit)
