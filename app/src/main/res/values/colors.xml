@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 和电脑端窗口相近的深色中性底、蓝色主色 -->
+<!-- 纯黑底、中性灰卡片、蓝色主色 -->
 <resources>
-    <color name="page">#0B0C11</color>
-    <color name="surface">#1C1C21</color>
+    <color name="page">#000000</color>
+    <color name="surface">#161619</color>
     <color name="glass_dialog">#F21C1C21</color>
     <color name="line">#29FFFFFF</color>
     <color name="text">#F4F4F5</color>

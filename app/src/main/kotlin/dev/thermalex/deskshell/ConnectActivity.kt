@@ -2,6 +2,7 @@ package dev.thermalex.deskshell
 
 import android.app.Activity
 import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -18,7 +19,7 @@ class ConnectActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val saved = Saved.origin(this)
+        val saved = Saved(this).origin
         val changing = intent.getBooleanExtra(EXTRA_CHANGE, false)
         if (saved != null && !changing) {
             openPc()
@@ -27,7 +28,6 @@ class ConnectActivity : Activity() {
 
         setContentView(R.layout.connect)
         padForSystemBars(findViewById(R.id.scroll))
-        Glass.apply(findViewById(R.id.page), findViewById(R.id.card))
         link = findViewById(R.id.link)
         error = findViewById(R.id.error)
         findViewById<View>(R.id.scan).setOnClickListener {
@@ -68,7 +68,7 @@ class ConnectActivity : Activity() {
         when (val result = PcAddress.read(text)) {
             is PcAddress.Bad -> showError(result.reason)
             is PcAddress.Ok -> {
-                Saved.setOrigin(this, result.origin)
+                Saved(this).origin = result.origin
                 openPc()
             }
         }
@@ -89,10 +89,24 @@ class ConnectActivity : Activity() {
     }
 }
 
-object Saved {
-    private fun prefs(activity: Activity) = activity.getSharedPreferences("shell", Activity.MODE_PRIVATE)
-    fun origin(activity: Activity): String? = prefs(activity).getString("origin", null)
-    fun setOrigin(activity: Activity, value: String) = prefs(activity).edit().putString("origin", value).apply()
+/** 只存在手机上的几项设置。 */
+class Saved(context: Context) {
+    private val prefs = context.getSharedPreferences("shell", Context.MODE_PRIVATE)
+
+    var origin: String?
+        get() = prefs.getString("origin", null)
+        set(value) = prefs.edit().putString("origin", value).apply()
+    var portrait: Boolean
+        get() = prefs.getBoolean("portrait", false)
+        set(value) = prefs.edit().putBoolean("portrait", value).apply()
+    var forceH264: Boolean
+        get() = prefs.getBoolean("h264", false)
+        set(value) = prefs.edit().putBoolean("h264", value).apply()
+
+    /** 悬浮球在可用范围里的比例位置，横竖屏共用；0,0 是左上角。 */
+    var ball: Pair<Float, Float>
+        get() = prefs.getFloat("ballX", 0f) to prefs.getFloat("ballY", 0f)
+        set(value) = prefs.edit().putFloat("ballX", value.first).putFloat("ballY", value.second).apply()
 }
 
 /** 内容可以铺到系统栏后面，但按钮和文字要避开系统栏、刘海和键盘。 */

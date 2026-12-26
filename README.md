@@ -3,7 +3,7 @@
 自用的安卓外壳：在全屏 WebView 里打开自己电脑上 TailRemote 自带的网页客户端。
 这是非官方项目，和 TailRemote 作者无关。唯一取自上游的是 `assets/upstream/` 里的中文文字包（AGPL-3.0，附许可证）。
 
-当前是阶段 0（最小测试版）：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
+当前是测试版：只连一台电脑，用来在真机上确认画面、触控、延迟和视频编码。
 
 ## 构建
 
@@ -23,8 +23,9 @@ APK 在 `app/build/outputs/apk/debug/`。想让测试版能互相覆盖安装，
 ## 结构
 
 - `ConnectActivity.kt`、`ScanActivity.kt`、`QrDecoder.kt`：添加电脑、扫码（ZXing，离线识别）
-- `Glass.kt`：液态玻璃背景和卡片
-- `MainActivity.kt`：全屏、WebView 安全设置、测试菜单
+- `FloatingBall.kt`、`BallPlacement.kt`：可拖动的悬浮球，会让开摄像头
+- `SettingsPanel.kt`：设置界面和连接状态
+- `MainActivity.kt`：全屏、WebView 安全设置
 - `PcAddress.kt`：地址校验和同源判断
 - `assets/inject.js`：所有对网页的注入都在这里
 - `docs/upstream-notes.md`：上游网页客户端的源码结论
